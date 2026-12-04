@@ -1,14 +1,37 @@
+import pytest
+
 from ecommerce_demand_forecasting import core
 
-def test_validation_rejects_non_object_rows():
-    assert core.validate_records(["bad"]) == ["record[0] must be an object"]
 
-def test_analysis_handles_empty_input():
-    result = core.analyze([])
-    assert result is not None
+def test_forecast_baseline_uses_latest_window_and_aggregates_duplicate_days():
+    rows = [
+        {"sku": "A", "date": "2026-01-01", "units_sold": 2},
+        {"sku": "A", "date": "2026-01-02", "units_sold": 4},
+        {"sku": "A", "date": "2026-01-02", "units_sold": 2},
+        {"sku": "A", "date": "2026-01-03", "units_sold": 6},
+        {"sku": "A", "date": "2026-01-04", "units_sold": 10},
+    ]
+    result = core.analyze(rows, window=2)[0]
+    assert result["observations"] == 4
+    assert result["recent_daily_average"] == 8.0
+    assert result["window_used"] == 2
 
-def test_analysis_is_repeatable():
-    sample = [{"record_id": "r1", "event_date": "2026-01-01"}]
-    first = core.analyze(sample)
-    second = core.analyze(sample)
-    assert first == second
+
+@pytest.mark.parametrize("quantity", [-1, float("nan"), float("inf"), "many"])
+def test_invalid_units_are_rejected(quantity):
+    assert core.validate_records([{"sku": "A", "date": "2026-01-01", "units_sold": quantity}])
+
+
+def test_invalid_date_and_sku_are_rejected():
+    assert core.validate_records([{"sku": "", "date": "yesterday", "units_sold": 2}])
+
+
+def test_window_must_be_positive_integer():
+    with pytest.raises(ValueError):
+        core.analyze([], window=0)
+    with pytest.raises(ValueError):
+        core.analyze([], window=1.5)
+
+
+def test_empty_input():
+    assert core.analyze([]) == []
