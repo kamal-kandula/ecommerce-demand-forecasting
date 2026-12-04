@@ -1,0 +1,17 @@
+[
+  {
+    "date": "2026-01-01",
+    "product_id": "p-001",
+    "units_sold": 12
+  },
+  {
+    "date": "2026-01-02",
+    "product_id": "p-001",
+    "units_sold": 15
+  },
+  {
+    "date": "2026-01-03",
+    "product_id": "p-001",
+    "units_sold": 13
+  }
+]
