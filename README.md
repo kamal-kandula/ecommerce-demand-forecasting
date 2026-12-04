@@ -41,9 +41,6 @@ If you want to run the HTTP service, start it with the module shown in `pyprojec
 
 The domain logic is kept separate from cloud services and external providers. That makes the rules testable locally and leaves credentials, deployment topology, and managed-service choices in the infrastructure layer. Example records are synthetic. No production deployment, customer data, benchmark result, or cloud execution is claimed here.
 
-## Next engineering steps
-
-The next step is to connect the relevant managed service, add an integration test against that service, and record the runtime configuration used. Those steps should be completed before describing the project as deployed.
 
 ## License
 
