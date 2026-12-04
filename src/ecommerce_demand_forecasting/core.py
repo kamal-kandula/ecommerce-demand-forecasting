@@ -17,10 +17,16 @@ def validate_records(records: Any) -> list[str]:
             continue
         if not isinstance(row.get("sku"), str) or not row["sku"].strip():
             errors.append(f"record[{index}].sku must be non-empty text")
+        date_value = row.get("date")
         try:
-            date.fromisoformat(str(row.get("date", "")))
-        except ValueError:
+            parsed_date = date.fromisoformat(str(date_value))
+            if parsed_date.isoformat() != date_value:
+                raise ValueError
+        except (TypeError, ValueError):
             errors.append(f"record[{index}].date must be YYYY-MM-DD")
+        if isinstance(row.get("units_sold"), bool):
+            errors.append(f"record[{index}].units_sold must be numeric, not boolean")
+            continue
         try:
             quantity = float(row.get("units_sold"))
         except (TypeError, ValueError):
