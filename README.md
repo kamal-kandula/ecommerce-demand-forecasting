@@ -1,46 +1,59 @@
-# E-Commerce Sales Analytics & Demand Forecasting
+# E-Commerce Demand Forecasting
 
-> Independent portfolio project · Data Engineering / ML
+A SKU-level daily demand baseline using trailing moving averages, with rolling-origin backtesting and forecast error metrics.
 
-A SKU-level baseline forecast built from recent daily unit sales.
+## Implemented
 
-## What is implemented
+- Validate SKU, date, and non-negative daily unit sales.
+- Aggregate duplicate SKU/day rows before forecasting.
+- Generate a configurable trailing moving-average baseline for each SKU.
+- Evaluate the baseline with one-step-ahead rolling-origin forecasts.
+- Report MAE, RMSE, and WAPE with per-period predictions.
+- Expose forecast and backtest endpoints through FastAPI.
 
-`src/ecommerce_demand_forecasting/core.py` contains the domain logic. The public functions are `validate_records` and `analyze`; their inputs are ordinary Python records so the logic can be tested without cloud credentials.
+This project is a transparent statistical baseline, not a trained deep-learning or seasonal forecasting model. PySpark, Airflow, Redshift, and Instacart integrations are not implemented and are not claimed.
 
-The current method uses a trailing moving average. It is a transparent baseline for comparison, not a seasonal forecasting model or a guarantee of future demand.
-
-## Technology
-
-PySpark Airflow Redshift PyTorch Instacart
-
-## Run locally
-
-Python 3.10 or newer is required. From this directory:
+## Setup
 
 ```bash
 python -m venv .venv
-# macOS / Linux
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-python -m pytest -q
+python -m pip install -e ".[dev]"
+pytest -q
 ```
 
-If you want to run the HTTP service, start it with the module shown in `pyproject.toml` and the package API file. The interactive API schema is available at `/docs` when the service is running.
+## Run the API
 
-## Repository layout
+```bash
+uvicorn ecommerce_demand_forecasting.api:app --reload
+```
 
-- `src/` — application and domain code
-- `tests/` — deterministic tests using local inputs
-- `data/` or `examples/` — small example inputs where included
-- `docs/` — design, operations, and security notes
-- `.github/workflows/` — automated checks
+Open http://127.0.0.1:8000/docs.
 
-## Design notes
+### Forecast
 
-The domain logic is kept separate from cloud services and external providers. That makes the rules testable locally and leaves credentials, deployment topology, and managed-service choices in the infrastructure layer. Example records are synthetic. No production deployment, customer data, benchmark result, or cloud execution is claimed here.
+POST /analyze accepts records with sku, date (YYYY-MM-DD), and units_sold, plus an optional window.
 
+### Backtest
+
+POST /backtest evaluates a one-step-ahead rolling-origin baseline. Example:
+
+```json
+{
+  "records": [
+    {"sku": "SKU-1", "date": "2026-01-01", "units_sold": 10},
+    {"sku": "SKU-1", "date": "2026-01-02", "units_sold": 12},
+    {"sku": "SKU-1", "date": "2026-01-03", "units_sold": 9},
+    {"sku": "SKU-1", "date": "2026-01-04", "units_sold": 15}
+  ],
+  "window": 2,
+  "min_history": 2
+}
+```
+
+## Evaluation caveats
+
+Backtesting is meaningful only with enough time-ordered observations and a holdout period that reflects the intended forecasting horizon. This baseline does not model promotions, holidays, stockouts, price changes, intermittent demand, or hierarchical product effects. WAPE is undefined when total actual demand is zero and is returned as null.
 
 ## License
 
