@@ -55,3 +55,12 @@ def test_rolling_origin_backtest_reports_error_metrics():
 def test_backtest_returns_insufficient_history_for_short_series():
     rows = [{"sku": "A", "date": "2026-01-01", "units_sold": 2}]
     assert core.backtest(rows)["status"] == "insufficient_history"
+
+
+@pytest.mark.parametrize("day", ["20260101", "2026-1-01", "2026-02-30"])
+def test_date_must_use_real_calendar_iso_format(day):
+    assert core.validate_records([{"sku": "A", "date": day, "units_sold": 1}])
+
+
+def test_boolean_units_are_not_accepted_as_numeric_demand():
+    assert core.validate_records([{"sku": "A", "date": "2026-01-01", "units_sold": True}])
